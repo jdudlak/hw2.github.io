@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Virtual Synth Keyboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Bangers&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 0 0 40px;
+    font-family: 'Fredoka', 'Comic Sans MS', cursive, sans-serif;
+    background-color: #2a2a2a;
+    overflow-x: hidden;
+    transition: background-color 0.3s ease;
+}
+
+h1 {
+    text-align: center;
+    color: #ffffff;
+    margin-top: 30px;
+    font-size: 3.5rem;
+    font-family: 'Bangers', cursive;
+    letter-spacing: 3px;
+    text-shadow: 4px 4px 0px #ff00ff, 8px 8px 0px #00ffff;
+    transform: rotate(-2deg);
+}
+
+.synth-panel {
+    max-width: 960px;
+    margin: 0 auto 20px;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mode-tabs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.mode-btn {
+    font-family: 'Bangers', cursive;
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+    padding: 8px 24px;
+    border: 3px solid #fff;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #333, #555);
+    color: #aaa;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #111, 0 8px 15px rgba(0,0,0,0.5);
+    transition: all 0.15s ease;
+    user-select: none;
+}
+.mode-btn:hover { transform: translateY(-3px); color: #fff; }
+.mode-btn.active {
+    background: linear-gradient(145deg, #c800ff, #7700cc);
+    color: #fff;
+    border-color: #ff66ff;
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #440077, 0 4px 12px rgba(200,0,255,0.5);
+}
+
+.ctrl-card {
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    padding: 14px 20px;
+    display: none;
+}
+.ctrl-card.visible, .ctrl-card.always { display: block; }
+
+.ctrl-card h3 {
+    margin: 0 0 12px;
+    font-family: 'Bangers', cursive;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    color: #ff66ff;
+    text-shadow: 2px 2px 0 #330033;
+}
+
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+
+.ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 130px;
+    flex: 1;
+}
+.ctrl-group label {
+    font-size: 0.85rem;
+    color: #ccc;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+}
+.ctrl-group label span { color: #ff66ff; font-weight: 700; }
+
+input[type=range] { width: 100%; accent-color: #cc00ff; cursor: pointer; }
+
+select.ctrl-select {
+    padding: 6px 12px;
+    font-family: 'Fredoka', cursive;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 12px;
+    border: 2px solid #ff00ff;
+    background: linear-gradient(145deg, #1a1a1a, #2d2d2d);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #880088;
+    transition: all 0.15s ease;
+}
+select.ctrl-select:hover { transform: translateY(-2px); }
+
+.lfo-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #00ffcc;
+    box-shadow: 0 0 8px #00ffcc;
+    margin-left: 8px;
+    animation: pulse 1s ease-in-out infinite;
+}
+@keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.3; transform: scale(0.6); }
+}
+
+.keyboard-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    margin: 20px auto 0;
+    max-width: 900px;
+    padding: 20px;
+}
+.keyboard-row { display: flex; gap: 8px; justify-content: center; }
+
+.key {
+    min-width: 60px; height: 60px; padding: 8px;
+    background: linear-gradient(145deg, #ffffff 0%, #ffd6f7 50%, #c4e0ff 100%);
+    border: 4px solid #fff;
+    border-radius: 20px;
+    display: flex; flex-direction: column;
+    justify-content: space-between; align-items: center;
+    font-weight: 700; font-size: 1.1rem;
+    cursor: pointer; user-select: none;
+    box-shadow: 0 8px 0 #8855cc, 0 12px 20px rgba(0,0,0,0.4);
+    transition: all 0.15s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    color: #333; transform: translateY(0) rotate(0deg);
+}
+.key:hover {
+    transform: translateY(-4px) rotate(-2deg) scale(1.05);
+    box-shadow: 0 12px 0 #aa66ff, 0 16px 25px rgba(0,0,0,0.5);
+}
+.key.active {
+    transform: translateY(8px) rotate(1deg) scale(0.98);
+    box-shadow: 0 2px 0 #663399, 0 4px 10px rgba(0,0,0,0.3);
+    background: linear-gradient(145deg, #ffeb3b 0%, #ff9800 50%, #ff5722 100%);
+    color: white; border-color: #ffeb3b;
+    animation: wiggle 0.3s ease-in-out;
+}
+@keyframes wiggle {
+    0%, 100% { transform: translateY(8px) rotate(0deg); }
+    25%       { transform: translateY(8px) rotate(-3deg); }
+    75%       { transform: translateY(8px) rotate(3deg); }
+}
+.key-letter { font-size: 1.4rem; font-weight: 700; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+.key-note   { font-size: 0.75rem; color: #9c27b0; font-weight: 600; background: rgba(255,255,255,0.7); padding: 2px 6px; border-radius: 10px; }
+.key.active .key-note { color: #fff; background: rgba(0,0,0,0.3); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<h1>Virtual Synth Keyboard</h1>
+
+<div class="synth-panel">
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" data-mode="additive">Additive</button>
+    <button class="mode-btn"        data-mode="am">AM Synth</button>
+    <button class="mode-btn"        data-mode="fm">FM Synth</button>
+  </div>
+
+  <div class="ctrl-card visible" id="card-additive">
+    <h3>Additive Synthesis</h3>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Partials <span id="lbl-partials">6</span></label>
+        <input type="range" id="ctrl-partials" min="2" max="16" step="1" value="6">
+      </div>
+      <div class="ctrl-group">
+        <label>Harmonic Roll-off <span id="lbl-rolloff">0.60</span></label>
+        <input type="range" id="ctrl-rolloff" min="0.1" max="1.0" step="0.05" value="0.6">
+      </div>
+      <div class="ctrl-group">
+        <label>Base Waveform</label>
+        <select class="ctrl-select" id="ctrl-add-wave">
+          <option value="sine">Sine</option>
+          <option value="sawtooth">Sawtooth</option>
+          <option value="square">Square</option>
+          <option value="triangle">Triangle</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-card" id="card-am">
+    <h3>AM Synthesis</h3>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Mod Freq (Hz) <span id="lbl-am-freq">4.0</span></label>
+        <input type="range" id="ctrl-am-freq" min="0.1" max="800" step="0.1" value="4">
+      </div>
+      <div class="ctrl-group">
+        <label>Mod Depth <span id="lbl-am-depth">0.80</span></label>
+        <input type="range" id="ctrl-am-depth" min="0" max="1" step="0.01" value="0.8">
+      </div>
+      <div class="ctrl-group">
+        <label>Carrier Waveform</label>
+        <select class="ctrl-select" id="ctrl-am-wave">
+          <option value="sine">Sine</option>
+          <option value="sawtooth" selected>Sawtooth</option>
+          <option value="square">Square</option>
+          <option value="triangle">Triangle</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-card" id="card-fm">
+    <h3>FM Synthesis</h3>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Mod Ratio <span id="lbl-fm-ratio">2.0</span></label>
+        <input type="range" id="ctrl-fm-ratio" min="0.1" max="10" step="0.1" value="2">
+      </div>
+      <div class="ctrl-group">
+        <label>Mod Index <span id="lbl-fm-index">5.0</span></label>
+        <input type="range" id="ctrl-fm-index" min="0" max="30" step="0.5" value="5">
+      </div>
+      <div class="ctrl-group">
+        <label>Carrier Waveform</label>
+        <select class="ctrl-select" id="ctrl-fm-wave">
+          <option value="sine" selected>Sine</option>
+          <option value="sawtooth">Sawtooth</option>
+          <option value="square">Square</option>
+          <option value="triangle">Triangle</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-card always">
+    <h3>LFO <span class="lfo-dot"></span></h3>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Target</label>
+        <select class="ctrl-select" id="ctrl-lfo-target">
+          <option value="pitch">Pitch (Vibrato)</option>
+          <option value="gain">Volume (Tremolo)</option>
+          <option value="mod">Mod Parameter</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>LFO Rate (Hz) <span id="lbl-lfo-rate">5.00</span></label>
+        <input type="range" id="ctrl-lfo-rate" min="0.01" max="20" step="0.01" value="5">
+      </div>
+      <div class="ctrl-group">
+        <label>LFO Depth <span id="lbl-lfo-depth">0.40</span></label>
+        <input type="range" id="ctrl-lfo-depth" min="0" max="1" step="0.01" value="0.4">
+      </div>
+      <div class="ctrl-group">
+        <label>LFO Waveform</label>
+        <select class="ctrl-select" id="ctrl-lfo-wave">
+          <option value="sine">Sine</option>
+          <option value="triangle">Triangle</option>
+          <option value="sawtooth">Sawtooth</option>
+          <option value="square">Square</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-card always">
+    <h3>ADSR Envelope</h3>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Attack (s) <span id="lbl-attack">0.020</span></label>
+        <input type="range" id="ctrl-attack" min="0.001" max="2" step="0.001" value="0.02">
+      </div>
+      <div class="ctrl-group">
+        <label>Decay (s) <span id="lbl-decay">0.100</span></label>
+        <input type="range" id="ctrl-decay" min="0.001" max="2" step="0.001" value="0.1">
+      </div>
+      <div class="ctrl-group">
+        <label>Sustain <span id="lbl-sustain">0.60</span></label>
+        <input type="range" id="ctrl-sustain" min="0.001" max="1" step="0.01" value="0.6">
+      </div>
+      <div class="ctrl-group">
+        <label>Release (s) <span id="lbl-release">0.25</span></label>
+        <input type="range" id="ctrl-release" min="0.01" max="4" step="0.01" value="0.25">
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-card always">
+    <h3>Master Volume</h3>
+    <div class="ctrl-row">
+      <div class="ctrl-group" style="max-width:220px">
+        <label>Volume <span id="lbl-master">0.80</span></label>
+        <input type="range" id="ctrl-master" min="0" max="1" step="0.01" value="0.8">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="keyboard-container">
+  <div class="keyboard-row">
+    <div class="key" data-key="50"><span class="key-letter">2</span><span class="key-note">C#5</span></div>
+    <div class="key" data-key="51"><span class="key-letter">3</span><span class="key-note">D#5</span></div>
+    <div class="key" data-key="53"><span class="key-letter">5</span><span class="key-note">F#5</span></div>
+    <div class="key" data-key="54"><span class="key-letter">6</span><span class="key-note">G#5</span></div>
+    <div class="key" data-key="55"><span class="key-letter">7</span><span class="key-note">A#5</span></div>
+  </div>
+  <div class="keyboard-row">
+    <div class="key" data-key="81"><span class="key-letter">Q</span><span class="key-note">C5</span></div>
+    <div class="key" data-key="87"><span class="key-letter">W</span><span class="key-note">D5</span></div>
+    <div class="key" data-key="69"><span class="key-letter">E</span><span class="key-note">E5</span></div>
+    <div class="key" data-key="82"><span class="key-letter">R</span><span class="key-note">F5</span></div>
+    <div class="key" data-key="84"><span class="key-letter">T</span><span class="key-note">G5</span></div>
+    <div class="key" data-key="89"><span class="key-letter">Y</span><span class="key-note">A5</span></div>
+    <div class="key" data-key="85"><span class="key-letter">U</span><span class="key-note">B5</span></div>
+  </div>
+  <div class="keyboard-row">
+    <div class="key" data-key="83"><span class="key-letter">S</span><span class="key-note">C#4</span></div>
+    <div class="key" data-key="68"><span class="key-letter">D</span><span class="key-note">D#4</span></div>
+    <div class="key" data-key="71"><span class="key-letter">G</span><span class="key-note">F#4</span></div>
+    <div class="key" data-key="72"><span class="key-letter">H</span><span class="key-note">G#4</span></div>
+    <div class="key" data-key="74"><span class="key-letter">J</span><span class="key-note">A#4</span></div>
+  </div>
+  <div class="keyboard-row">
+    <div class="key" data-key="90"><span class="key-letter">Z</span><span class="key-note">C4</span></div>
+    <div class="key" data-key="88"><span class="key-letter">X</span><span class="key-note">D4</span></div>
+    <div class="key" data-key="67"><span class="key-letter">C</span><span class="key-note">E4</span></div>
+    <div class="key" data-key="86"><span class="key-letter">V</span><span class="key-note">F4</span></div>
+    <div class="key" data-key="66"><span class="key-letter">B</span><span class="key-note">G4</span></div>
+    <div class="key" data-key="78"><span class="key-letter">N</span><span class="key-note">A4</span></div>
+    <div class="key" data-key="77"><span class="key-letter">M</span><span class="key-note">B4</span></div>
+  </div>
+</div>
+
+<script src="main.js"></script>
+</body>
+</html>
